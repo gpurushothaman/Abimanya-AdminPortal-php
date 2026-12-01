@@ -47,15 +47,15 @@ const Users = () => {
     }
   };
 
-  const updateUserStatus = async (id, status) => {
+  const updateUserStatus = async (customerCode, status) => {
     try {      
-      const { data } = await updateUserDetail(id, {
+      const { data } = await updateUserDetail(customerCode, {
         status,
       });
       console.log(data);
       if (data.success) {
         showToast('User status updated successfully', 'success');
-        setUsersData((prevUsers) => prevUsers.map((user) => (user._id === id ? { ...user, status } : user)));
+        setUsersData((prevUsers) => prevUsers.map((user) => (user.customerCode === customerCode ? { ...user, status } : user)));
       }
     } catch (error) {
       console.log(error);
@@ -69,7 +69,7 @@ const Users = () => {
       user.customerCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       user.name?.toLowerCase().includes(searchTerm.toLowerCase());
   
-    return matchesSearch;
+    return matchesSearch;   
   });
 
   return (
@@ -147,7 +147,7 @@ const Users = () => {
             </tr>
           ) : (
             filteredUsers.filter((user) => user.role === 'user').map((user, index) => (
-              <tr key={user._id}>
+              <tr key={user.customerCode}>
                 <td style={tdStyle}>
                   <Avatar src={`${SERVER_URL}/${user?.profilePath}`} alt={user.name} sx={{ width: 40, height: 40 }} />
                 </td>
@@ -181,7 +181,7 @@ const Users = () => {
                     control={
                       <Switch
                         checked={user?.status}                     
-                        onChange={(e) => updateUserStatus(user._id, e.target.checked)}
+                        onChange={(e) => updateUserStatus(user.customerCode, e.target.checked)}
                         color="success"
                       />
                     }
