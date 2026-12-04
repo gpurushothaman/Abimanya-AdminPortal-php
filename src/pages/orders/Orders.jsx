@@ -1,9 +1,28 @@
 import { useState, useEffect } from 'react';
-import { Switch, FormControlLabel, Box, Typography, Avatar, FormControl, InputLabel, Select, MenuItem, TextField } from '@mui/material';
+import {
+  Switch,
+  FormControlLabel,
+  Box,
+  Typography,
+  Avatar,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  TextField,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  DialogContentText,
+  Tooltip,
+  Button
+} from '@mui/material';
+import DeleteOutlineIcon from '@mui/icons-material/Delete';
 import { useToast } from '../../contexts/ToastContext';
-
+import IconButton from '@mui/material/IconButton';
 //api
-import { getAllOrders, updateOrders } from '../../services/orderService';
+import { getAllOrders, updateOrders, deleteOrder } from '../../services/orderService';
 
 const thStyle = {
   border: '1px solid #ddd',
@@ -22,6 +41,8 @@ const Orders = () => {
   const [ordersData, setOrdersData] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchDate, setSearchDate] = useState('');
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [delData, setDelData] = useState(null);
 
   useEffect(() => {
     getOrders();
@@ -37,17 +58,39 @@ const Orders = () => {
   };
 
   const updateOrderStatus = async (orderId, status) => {
-    try {      
+    try {
       const { data } = await updateOrders(orderId, {
-        orderStatus: status,
+        orderStatus: status
       });
-      console.log(data);
       if (data.success) {
         showToast('Order status updated successfully', 'success');
         setOrdersData((prevOrders) => prevOrders.map((order) => (order._id === orderId ? { ...order, orderStatus: status } : order)));
       }
     } catch (error) {
       console.log(error);
+      showToast('Something went wrong', 'error');
+    }
+  };
+
+  const handleDeleteOrder = (orderID) => {
+    const filtered = ordersData.filter((order) => order._id === orderID)?.[0];
+    setDelData(filtered);
+    setDeleteOpen(true);
+  };
+
+  const orderConformDelete = async () => {
+    try {
+      const { data } = await deleteOrder(delData?._id);
+      if (data.success) {
+        setOrdersData(ordersData.filter((order) => order._id !== delData?._id));
+
+        showToast('Order deleted successfully', 'success');
+        setDeleteOpen(false);
+      } else {
+        showToast('Order not delete', 'error');
+      }
+    } catch (error) {
+      console.error(error);
       showToast('Something went wrong', 'error');
     }
   };
@@ -153,6 +196,7 @@ const Orders = () => {
             <th style={thStyle}>Quantity</th>
             <th style={thStyle}>Price</th>
             <th style={thStyle}>Status</th>
+            <th style={thStyle}>Action</th>
           </tr>
         </thead>
 
@@ -207,12 +251,36 @@ const Orders = () => {
                     }
                     label={order?.orderStatus === 'Delivered' ? 'Delivered' : 'Pending'}
                   />
+                  
+                </td>
+                <td style={tdStyle}>
+                <Tooltip title="Delete">
+                    <IconButton color="error" onClick={() => handleDeleteOrder(order._id)}>
+                      <DeleteOutlineIcon />
+                    </IconButton>
+                  </Tooltip>
                 </td>
               </tr>
             ))
           )}
         </tbody>
       </table>
+
+      <Dialog open={deleteOpen} onClose={() => setDeleteOpen(false)}>
+        <DialogTitle>Delete Order</DialogTitle>
+
+        <DialogContent>
+          <DialogContentText>Are you sure you want to delete this order?</DialogContentText>
+        </DialogContent>
+
+        <DialogActions>
+          <Button onClick={() => setDeleteOpen(false)}>Cancel</Button>
+
+          <Button color="error" variant="contained" onClick={() => orderConformDelete()}>
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
     </div>
   );
 };
